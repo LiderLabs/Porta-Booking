@@ -173,8 +173,8 @@ export function KioskPage() {
     if (!form.visitorName) return;
     setSub(true); setError("");
     try {
-      // Walk-ins are arriving now: never send a time that has slipped into the past while the form was open
-      const dt = Math.max(new Date(`${form.scheduledDate}T${form.scheduledTime}`).getTime(), Date.now() + 60_000);
+      // Walk-in = log entry: recorded at arrival time
+      const dt = Date.now();
       await bookVisit({
         visitorName:    form.visitorName,
         visitorEmail:   form.visitorEmail   || undefined,
@@ -471,11 +471,12 @@ export function KioskPage() {
                 <HostPicker staff={staff} value={form.hostStaffId} onChange={(id: string) => set("hostStaffId", id)} />
               </div>
             </div>
+            {error && <div style={styles.error}>{error}</div>}
             <div style={{display:"flex",justifyContent:"flex-end",marginTop:24}}>
               <button className="kiosk-btn-primary" style={{width:"auto",padding:"16px 48px",fontSize:"1rem"}}
-                disabled={!form.visitorName || !form.hostStaffId || (emailRequired && !form.visitorEmail) || (phoneRequired && !form.visitorPhone) || (companyRequired && !form.visitorCompany) || (purposeRequired && !form.purpose)}
-                onClick={() => setScreen("walkin_datetime")}>
-                Next →
+                disabled={!form.visitorName || !form.hostStaffId || (emailRequired && !form.visitorEmail) || (phoneRequired && !form.visitorPhone) || (companyRequired && !form.visitorCompany) || (purposeRequired && !form.purpose) || submitting}
+                onClick={handleWalkIn}>
+                {submitting ? "Submitting..." : "Submit →"}
               </button>
             </div>
           </div>
