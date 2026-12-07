@@ -142,11 +142,11 @@ export function KioskPage() {
 
   // ── search existing bookings ───────────────────────────────────────────────
   const handleSearch = async () => {
-    const email = searchQ.trim();
-    if (!email || !slug) return;
+    const searchTerm = searchQ.trim();
+    if (!searchTerm || !slug) return;
     setSearching(true); setError("");
     try {
-      const results = await convex.query(api.scheduling.findMyVisit, { orgSlug: slug, email });
+      const results = await convex.query(api.scheduling.findMyVisit, { orgSlug: slug, searchTerm });
       setSearchResults(results);
     } catch {
       setSearchResults([]);
@@ -296,25 +296,46 @@ export function KioskPage() {
         .kiosk-fade { animation: fadeIn 0.3s ease; }
         @keyframes checkmark { from { transform: scale(0); } to { transform: scale(1); } }
         .kiosk-check { animation: checkmark 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
+        .kiosk-card--pending { cursor: default; }
+        .kiosk-pending-note { margin-top: 8px; color: #d29922; font-size: 0.82rem; }
+        @media (max-width: 600px) {
+          .kiosk-header { padding: 14px 16px !important; gap: 12px; }
+          .kiosk-header-left { min-width: 0; flex: 1; gap: 10px !important; }
+          .kiosk-org-name { min-width: 0; font-size: 0.95rem !important; overflow-wrap: anywhere; }
+          .kiosk-header-right { flex-shrink: 0; }
+          .kiosk-clock { font-size: 1.05rem !important; }
+          .kiosk-date { max-width: 112px; font-size: 0.68rem !important; }
+          .kiosk-main { padding: 24px 16px !important; align-items: stretch !important; }
+          .kiosk-main > .kiosk-fade { max-width: 100%; }
+          .kiosk-main h2 { font-size: 1.35rem !important; }
+          .kiosk-main h1 { font-size: 1.7rem !important; }
+          .kiosk-choice { padding: 20px 16px !important; font-size: 1.05rem !important; }
+          .kiosk-search-row { flex-direction: column; gap: 10px !important; }
+          .kiosk-search-input { font-size: 1rem !important; }
+          .kiosk-search-button { width: 100% !important; padding: 14px 16px !important; }
+          .kiosk-field-grid { grid-template-columns: minmax(0, 1fr) !important; }
+          .kiosk-footer { padding: 12px 16px !important; flex-wrap: wrap; }
+          .kiosk-footer button { margin-left: 12px !important; }
+        }
       `}</style>
 
       {/* Header */}
-      <div style={styles.header}>
-        <div style={styles.headerLeft}>
+      <div className="kiosk-header" style={styles.header}>
+        <div className="kiosk-header-left" style={styles.headerLeft}>
           {logoUrl
             ? <img src={logoUrl} alt={orgName} style={{height:"36px",width:"auto",borderRadius:8}} />
             : <div style={{...styles.brandMark, background: primaryColor}}>{orgName[0]?.toUpperCase()}</div>
           }
-          <span style={styles.orgName}>{orgName}</span>
+          <span className="kiosk-org-name" style={styles.orgName}>{orgName}</span>
         </div>
-        <div style={styles.headerRight}>
-          <div style={styles.clock}>{now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>
-          <div style={styles.date}>{now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}</div>
+        <div className="kiosk-header-right" style={styles.headerRight}>
+          <div className="kiosk-clock" style={styles.clock}>{now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>
+          <div className="kiosk-date" style={styles.date}>{now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}</div>
         </div>
       </div>
 
       {/* Main content */}
-      <div style={styles.main}>
+      <div className="kiosk-main" style={styles.main}>
 
         {/* ── LANDING ──────────────────────────────────────────────────── */}
         {screen === "landing" && (
@@ -323,12 +344,12 @@ export function KioskPage() {
             <h1 style={styles.welcomeTitle}>Welcome to {orgName}</h1>
             <p style={styles.welcomeSub}>How can we help you today?</p>
             <div style={styles.landingBtns}>
-              <button className="kiosk-btn-secondary" style={{fontSize:"1.25rem",padding:"28px 40px"}}
+              <button className="kiosk-btn-secondary kiosk-choice" style={{fontSize:"1.25rem",padding:"28px 40px"}}
                 onClick={startWalkIn}>
                  I don’t have a schedule
                 <div style={{fontSize:"0.85rem",fontWeight:500,marginTop:6,opacity:0.8}}>Sign in</div>
               </button>
-              <button className="kiosk-btn-primary" style={{fontSize:"1.25rem",padding:"28px 40px"}}
+              <button className="kiosk-btn-primary kiosk-choice" style={{fontSize:"1.25rem",padding:"28px 40px"}}
                 onClick={() => setScreen("checkin_search")}>
                  I have a scheduled visit
                 <div style={{fontSize:"0.85rem",fontWeight:500,marginTop:6,opacity:0.8}}>Search and check in</div>
@@ -343,18 +364,19 @@ export function KioskPage() {
           <div className="kiosk-fade" style={styles.formWrap}>
             <button className="kiosk-back" onClick={resetToLanding}>← Back</button>
             <h2 style={styles.screenTitle}>Find your booking</h2>
-            <p style={styles.screenSub}>Enter the email address you booked with</p>
-            <div style={{display:"flex",gap:12,marginTop:24}}>
+            <p style={styles.screenSub}>Search using the email, full name or phone number on your booking</p>
+            <div className="kiosk-search-row" style={{display:"flex",gap:12,marginTop:24}}>
               <input
-                className="kiosk-input"
-                type="email" placeholder="Your email address..."
+                className="kiosk-input kiosk-search-input"
+                type="search" placeholder="Email, full name or phone number"
+                aria-label="Email, full name or phone number"
                 value={searchQ}
                 onChange={e => { setSearchQ(e.target.value); setSearched(false); }}
                 onKeyDown={e => e.key === "Enter" && handleSearch()}
                 autoFocus
                 style={{fontSize:"1.1rem",flex:1}}
               />
-              <button className="kiosk-btn-primary" style={{width:"auto",padding:"16px 32px"}}
+              <button className="kiosk-btn-primary kiosk-search-button" style={{width:"auto",padding:"16px 32px"}}
                 disabled={searching} onClick={handleSearch}>
                 {searching ? "Searching..." : "Search"}
               </button>
@@ -365,8 +387,23 @@ export function KioskPage() {
                 <div style={styles.resultLabel}>Select your booking:</div>
                 {searchResults.map((v: any) => {
                   const host = v.hostName ? { name: v.hostName } : null;
+                  const pending = v.status === "pending";
                   return (
-                    <div key={v._id} className="kiosk-card" onClick={() => { setSelectedVisit(v); setScreen("checkin_result"); }}>
+                    <div
+                      key={v._id}
+                      className={`kiosk-card${pending ? " kiosk-card--pending" : ""}`}
+                      role={pending ? undefined : "button"}
+                      tabIndex={pending ? -1 : 0}
+                      aria-disabled={pending}
+                      onClick={() => { if (!pending) { setSelectedVisit(v); setScreen("checkin_result"); } }}
+                      onKeyDown={e => {
+                        if (!pending && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault();
+                          setSelectedVisit(v);
+                          setScreen("checkin_result");
+                        }
+                      }}
+                    >
                       <div style={{fontWeight:700,fontSize:"1rem",color:"#e6edf3"}}>{v.visitorName}</div>
                       <div style={{fontSize:"0.85rem",color:"#8b949e",marginTop:4}}>
                         {host ? `Visiting ${host.name}` : ""}
@@ -377,6 +414,7 @@ export function KioskPage() {
                         {" · "}
                         {new Date(v.scheduledDate).toLocaleDateString([],{month:"short",day:"numeric"})}
                       </div>
+                      {pending && <div className="kiosk-pending-note">Awaiting approval. Please see reception to check in.</div>}
                     </div>
                   );
                 })}
@@ -388,7 +426,7 @@ export function KioskPage() {
             )}
             {searched && !searching && !error && searchResults.length === 0 && (
               <div style={styles.noResults}>
-                No booking found for "{searchQ}". Check the email you booked with. Check-in opens 2 hours before your visit. You can also register as a walk-in.
+                No booking found for "{searchQ}". Check the email, full name or phone number on your booking. Check-in opens 2 hours before your visit. You can also register as a walk-in.
               </div>
             )}
           </div>
@@ -437,7 +475,7 @@ export function KioskPage() {
           <div className="kiosk-fade" style={styles.formWrap}>
             <button className="kiosk-back" onClick={resetToLanding}>← Back</button>
             <h2 style={styles.screenTitle}>Book an appointment</h2>
-            <div style={styles.fieldGrid}>
+            <div className="kiosk-field-grid" style={styles.fieldGrid}>
               <div style={styles.fieldFull}>
                 <label style={styles.label}>Full name <span style={{color:"#f85149"}}>*</span></label>
                 <input className="kiosk-input" placeholder="Jane Mensah" value={form.visitorName}
@@ -487,7 +525,7 @@ export function KioskPage() {
           <div className="kiosk-fade" style={styles.formWrap}>
             <button className="kiosk-back" onClick={() => setScreen("walkin_details")}>← Back</button>
             <h2 style={styles.screenTitle}>Date and time</h2>
-            <div style={styles.fieldGrid}>
+            <div className="kiosk-field-grid" style={styles.fieldGrid}>
               <div style={styles.field}>
                 <label style={styles.label}>Date <span style={{color:"#f85149"}}>*</span></label>
                 <input className="kiosk-input" type="date" min={today} value={form.scheduledDate}
@@ -659,7 +697,7 @@ export function KioskPage() {
       </div>
 
       {/* Footer */}
-      <div style={styles.footer}>
+      <div className="kiosk-footer" style={styles.footer}>
         Powered by <strong style={{color: primaryColor}}>Porta</strong>
         {screen !== "landing" && (
           <button onClick={resetToLanding}
