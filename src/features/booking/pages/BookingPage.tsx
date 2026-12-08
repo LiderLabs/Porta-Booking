@@ -46,6 +46,7 @@ export function BookingPage() {
 
   // Derived values from config
   const orgName      = orgConfig?.branding?.appName ?? orgConfig?.org?.name ?? "Porta";
+  const consentOrgName = orgConfig?.org?.name ?? orgName;
   const logoUrl      = orgConfig?.branding?.logoUrl ?? orgConfig?.org?.logoUrl ?? null;
   const primaryColor = orgConfig?.branding?.primaryColor ?? "#45ba50";
   const staff        = orgConfig?.staff ?? [];
@@ -62,14 +63,18 @@ const purposeRequired = orgConfig?.rules?.purposeRequired ?? false;
   const [error, setError]    = useState("");
 
   const [form, setForm] = useState({
-    visitorName:"", visitorEmail:"", visitorPhone:"",
+    visitorName:"", visitorEmail:"", visitorPhone:"", whatsappOptIn:false,
     visitorCompany:"", purpose:"", hostStaffId:"",
     scheduledDate: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(),
     scheduledTime: (() => { const n=new Date(); const m=n.getMinutes(); n.setMinutes(m===0?0:m<=30?30:60,0,0); return n.toTimeString().slice(0,5); })(),
     duration: defaultDur, notes:"",
   });
 
-  const set = (k: string, v: any) => setForm(f => ({ ...f, [k]: v }));
+  const set = (k: string, v: any) => setForm(f => ({
+    ...f,
+    [k]: v,
+    ...(k === "visitorPhone" ? { whatsappOptIn: false } : {}),
+  }));
   const today       = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
   const selectedHost = staff.find((s: any) => s._id === form.hostStaffId);
 
@@ -103,6 +108,7 @@ const purposeRequired = orgConfig?.rules?.purposeRequired ?? false;
         visitorName:    form.visitorName,
         visitorEmail:   form.visitorEmail   || undefined,
         visitorPhone:   form.visitorPhone   || undefined,
+        whatsappOptIn:  form.whatsappOptIn,
         visitorCompany: form.visitorCompany || undefined,
         purpose:        form.purpose        || undefined,
         hostStaffId:    (form.hostStaffId   || undefined) as any,
@@ -145,6 +151,8 @@ const purposeRequired = orgConfig?.rules?.purposeRequired ?? false;
         .bk-next-btn { background: ${primaryColor} !important; }
         .bk-next-btn:hover { filter: brightness(1.1); }
         .bk-submit-btn { background: ${primaryColor} !important; }
+        .bk-wa-consent { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 9px; color: var(--subtle, #8b949e); font-size: .78rem; line-height: 1.5; }
+        .bk-wa-consent input { margin-top: 3px; flex: 0 0 auto; }
       `}</style>
 
       <div className="bk-header">
@@ -210,6 +218,15 @@ const purposeRequired = orgConfig?.rules?.purposeRequired ?? false;
                   <input className="bk-input" type="tel" placeholder="+233 55 000 0000" value={form.visitorPhone}
                     onChange={e => set("visitorPhone", e.target.value)} />
                 </div>
+                {!!form.visitorPhone.trim() && (
+                  <label className="bk-wa-consent">
+                    <input type="checkbox" checked={form.whatsappOptIn}
+                      onChange={e => set("whatsappOptIn", e.target.checked)} />
+                    <span>
+                      I agree to receive WhatsApp updates about this appointment from {consentOrgName}. This is optional; I can withdraw consent by contacting {consentOrgName}.
+                    </span>
+                  </label>
+                )}
                 <div className="bk-field">
                   <label className="bk-label">Company / Organisation{companyRequired && <span className="bk-req"> *</span>}</label>
                   <input className="bk-input" placeholder="Acme Corp" value={form.visitorCompany}
@@ -305,6 +322,7 @@ const purposeRequired = orgConfig?.rules?.purposeRequired ?? false;
                   { label:"Name",    value:form.visitorName },
                   { label:"Email",   value:form.visitorEmail   || "-" },
                   { label:"Phone",   value:form.visitorPhone   || "-" },
+                  ...(form.visitorPhone ? [{ label:"WhatsApp appointment updates", value:form.whatsappOptIn ? "Yes" : "No" }] : []),
                   { label:"Company", value:form.visitorCompany || "-" },
                   { label:"Purpose", value:form.purpose        || "-" },
                   { label:"Host",    value:selectedHost?.name  || "-" },
